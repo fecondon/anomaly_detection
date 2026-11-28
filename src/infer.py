@@ -4,7 +4,7 @@ from sklearn.preprocessing import StandardScaler
 import joblib
 
 # Load trained autoencoder
-MODEL_PATH = 'models/autoencoder_model.h5'
+MODEL_PATH = 'models/autoencoder.h5'
 autoencoder = load_model(MODEL_PATH)
 
 # Scaler loaded from training

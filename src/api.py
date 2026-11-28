@@ -9,6 +9,11 @@ ANOMALY_THRESHOLD = 0.5  # Replace ewith computed threshold
 app = FastAPI(title='Autoencoder Anomaly Detection API')
 
 
+@app.get('/health')
+def health():
+    return {'status': 'healthy'}
+
+
 # Define request schema
 class InputData(BaseModel):
     features: List[float]

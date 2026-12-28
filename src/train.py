@@ -6,6 +6,7 @@ import mlflow.keras
 from src.model import build_autoencoder
 from src.data_loader import generate_synthetic_bids
 from src.evaluate import evaluate_autoencoder, compute_reconstruction_error
+import joblib
 
 
 def train_autoencoder():
@@ -14,11 +15,15 @@ def train_autoencoder():
     X = df.drop(columns=['is_anomaly']).values
     y = df['is_anomaly'].values
 
+    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+
     scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
+    X_train_scaled = scaler.fit_transform(X_train)
+    X_val_scaled = scaler.transform(X_val)
 
-    X_train, X_val, _, _ = train_test_split(X_scaled, y, test_size=0.2, random_state=0)
-
+    # Save scaler
+    joblib.dump(scaler, 'models/scaler.joblib')
+    
     # Set param grid
     param_grid = [
         {

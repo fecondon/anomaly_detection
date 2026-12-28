@@ -4,7 +4,7 @@ import joblib
 
 # Set paths for autoencoder and scaler
 MODEL_PATH = 'models/autoencoder.h5'
-SCALER_PATH = 'models/scaler.pkl'
+SCALER_PATH = 'models/scaler.joblib'
 
 _autoencoder = None
 _scaler = None

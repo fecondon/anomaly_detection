@@ -9,20 +9,24 @@ ROOT = Path(__file__).resolve().parent.parent
 # Set paths for autoencoder and scaler
 MODEL_PATH = ROOT / 'models' / 'autoencoder.keras'
 SCALER_PATH = ROOT / 'models' / 'scaler.joblib'
+THRESHOLD_PATH = ROOT / 'models' / 'threshold.joblib'
 
 _autoencoder = None
 _scaler = None
+_threshold = None
 
 def _load():
-    global _autoencoder, _scaler
+    global _autoencoder, _scaler, _threshold
     if _autoencoder is None:
         _autoencoder = load_model(MODEL_PATH)
     if _scaler is None:
         _scaler = joblib.load(SCALER_PATH)
-    return _autoencoder, _scaler
+    if _threshold is None:
+        _threshold = joblib.load(THRESHOLD_PATH)
+    return _autoencoder, _scaler, _threshold
 
 
-def predict_anomaly(input_features, threshold):
+def predict_anomaly(input_features, threshold=None):
     """
     Args:
         input_features: 2D numpy array (n_samples x n_features)
@@ -32,7 +36,9 @@ def predict_anomaly(input_features, threshold):
         List of dicts with reconstruction_error and is_anomaly
     """
     
-    autoencoder, scaler = _load()
+    autoencoder, scaler, loaded_threshold = _load()
+    if threshold is None:
+        threshold = loaded_threshold
     # Check input_features matches expectation of scaler
     input_array = np.asarray(input_features, dtype=float)
     if input_array.ndim != 2:

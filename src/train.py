@@ -91,7 +91,7 @@ def train_autoencoder():
 
             # Log Model
             mlflow.keras.log_model(autoencoder, 'autoencoder_model')
-            autoencoder.save('models/autoencoder.h5')
+            autoencoder.save('models/autoencoder.keras')
 
     return history
 

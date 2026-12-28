@@ -31,9 +31,16 @@ def predict_anomaly(input_features, threshold):
     Returns:
         List of dicts with reconstruction_error and is_anomaly
     """
-
+    
     autoencoder, scaler = _load()
-    X_scaled = scaler.transform(input_features)
+    # Check input_features matches expectation of scaler
+    input_array = np.asarray(input_features, dtype=float)
+    if input_array.ndim != 2:
+        raise ValueError(f'Expected 2D input, got {input_array.shape}')
+    if input_array.shape[1] != scaler.n_features_in_:
+        raise ValueError(f'Expected {scaler.n_features_in_} features, got {input_array.shape[1]} features')
+    
+    X_scaled = scaler.transform(input_array)
     X_pred = autoencoder.predict(X_scaled)
     reconstruction_error = np.mean(np.square(X_scaled - X_pred), axis=1)
 

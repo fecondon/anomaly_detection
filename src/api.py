@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from typing import List
 import numpy as np
-from infer import predict_anomaly
+from src.infer import predict_anomaly
 
 ANOMALY_THRESHOLD = 0.5  # Replace ewith computed threshold
 

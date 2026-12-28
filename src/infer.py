@@ -1,10 +1,14 @@
 import numpy as np
 from tensorflow.keras.models import load_model
 import joblib
+from pathlib import Path
+
+# Declare root location
+ROOT = Path(__file__).resolve().parent.parent
 
 # Set paths for autoencoder and scaler
-MODEL_PATH = 'models/autoencoder.h5'
-SCALER_PATH = 'models/scaler.joblib'
+MODEL_PATH = ROOT / 'models' / 'autoencoder.keras'
+SCALER_PATH = ROOT / 'models' / 'scaler.joblib'
 
 _autoencoder = None
 _scaler = None
@@ -21,7 +25,7 @@ def _load():
 def predict_anomaly(input_features, threshold):
     """
     Args:
-        input_feautres: 2D numpy array (n_samples x n_features)
+        input_features: 2D numpy array (n_samples x n_features)
         threshold: anomaly threshold
     
     Returns:

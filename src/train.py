@@ -15,7 +15,9 @@ def train_autoencoder():
     X = df.drop(columns=['is_anomaly']).values
     y = df['is_anomaly'].values
 
-    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.2, random_state=0, stratify=y)
+    X_normal = X[y == 0]
+    
+    X_train, X_val = train_test_split(X_normal, test_size=0.2, random_state=0)
 
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
@@ -101,7 +103,7 @@ def train_autoencoder():
                 mlflow.log_metric('val_loss', val_loss, step=epoch)
 
             # Evaluate & Log Threshold
-            threshold = compute_reconstruction_error(autoencoder, X_val_scaled)
+            threshold = compute_reconstruction_error(autoencoder, X_val_scaled, percentile=99)
             mlflow.log_metric('anomaly_threshold', threshold)
 
             if run_best_val_loss < best_val_loss:

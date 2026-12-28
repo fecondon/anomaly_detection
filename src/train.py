@@ -27,35 +27,48 @@ def train_autoencoder():
     # Set param grid
     param_grid = [
         {
-            'encoding_dim': 32,
+            'encoding_dim': 3,
             'activation': 'relu',
             'optimizer': 'adam',
             'epochs': 50,
             'batch_size': 256
         },
         {
-            'encoding_dim': 32,
+            'encoding_dim': 3,
             'activation': 'leaky_relu',
             'optimizer': 'adam',
             'epochs': 50,
             'batch_size': 256
         },
         {
-            'encoding_dim': 16,
+            'encoding_dim': 2,
             'activation': 'relu',
             'optimizer': 'adam',
             'epochs': 50,
-            'batch_size': 128
+            'batch_size': 256
         },
         {
-            'encoding_dim': 64,
+            'encoding_dim': 3,
             'activation': 'relu',
             'optimizer': 'rmsprop',
             'epochs': 50,
             'batch_size': 256
-        }
+        },
+        {
+            'encoding_dim': 3,
+            'activation': 'relu',
+            'optimizer': 'adam',
+            'epochs': 50,
+            'batch_size': 128
+        }, 
     ]
 
+
+    best_model = None
+    best_val_loss = float('inf')
+    best_params = None
+    best_threshold = None
+    
     for params in param_grid:
         run_name = f"enc{params['encoding_dim']}_act{params['activation']}_opt{params['optimizer']}_bs{params['batch_size']}"
         # Start MLFlow Tracking
@@ -72,12 +85,14 @@ def train_autoencoder():
 
             # Train Model
             history = autoencoder.fit(
-                X_train, X_train,
+                X_train_scaled, X_train_scaled,
                 epochs=params['epochs'],
                 batch_size=params['batch_size'],
-                validation_data=(X_val, X_val),
+                validation_data=(X_val_scaled, X_val_scaled),
                 verbose=1
             )
+
+            run_best_val_loss = min(history.history['val_loss'])
 
             # Log Metrics
             for epoch, loss in enumerate(history.history['loss']):
@@ -86,13 +101,22 @@ def train_autoencoder():
                 mlflow.log_metric('val_loss', val_loss, step=epoch)
 
             # Evaluate & Log Threshold
-            threshold = compute_reconstruction_error(autoencoder, X_val)
+            threshold = compute_reconstruction_error(autoencoder, X_val_scaled)
             mlflow.log_metric('anomaly_threshold', threshold)
 
+            if run_best_val_loss < best_val_loss:
+                best_val_loss = run_best_val_loss
+                best_threshold = threshold
+                best_params = params
+                best_model = autoencoder
+        
             # Log Model
             mlflow.keras.log_model(autoencoder, 'autoencoder_model')
-            autoencoder.save('models/autoencoder.keras')
-
+    
+    best_model.save('models/autoencoder.keras')
+    joblib.dump(best_threshold, 'models/threshold.joblib')
+    print(f'Saved model with {best_params} params, and {best_val_loss} loss')
+    
     return history
 
 

@@ -1,13 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
 import numpy as np
 from src.infer import predict_anomaly
 
-ANOMALY_THRESHOLD = 0.5  # Replace ewith computed threshold
-
 app = FastAPI(title='Autoencoder Anomaly Detection API')
-
 
 @app.get('/health')
 def health():
@@ -26,14 +23,20 @@ class BatchInput(BaseModel):
 # Single prediction
 @app.post('/predict')
 def predict_single(sample: InputData):
-    arr = np.array(sample.features).reshape(1, -1)
-    result = predict_anomaly(arr, ANOMALY_THRESHOLD)
+    try:
+        arr = np.array(sample.features).reshape(1, -1)
+        result = predict_anomaly(arr)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     return result[0]
 
 
 # Batch prediction
 @app.post('/predict_batch')
 def predict_batch(batch: BatchInput):
-    arr = np.array(batch.data)
-    results = predict_anomaly(arr, ANOMALY_THRESHOLD)
+    try:
+        arr = np.array(batch.data)
+        results = predict_anomaly(arr)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     return results

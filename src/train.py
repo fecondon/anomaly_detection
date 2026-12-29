@@ -5,18 +5,30 @@ import mlflow
 import mlflow.keras
 from src.model import build_autoencoder
 from src.data_loader import generate_synthetic_bids
-from src.evaluate import evaluate_autoencoder, compute_reconstruction_error
+from src.evaluate import compute_reconstruction_error
 import joblib
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+MODEL_PATH = ROOT / 'models' / 'autoencoder.keras'
+SCALER_PATH = ROOT / 'models' / 'scaler.joblib'
+THRESHOLD_PATH = ROOT / 'models' / 'threshold.joblib'
 
 
 def train_autoencoder():
+    # Set seed for reproducability
+    tf.keras.utils.set_random_seed(0)
+    tf.config.experimental.enable_op_determinism()
+
     # Load Data
     df = generate_synthetic_bids()
     X = df.drop(columns=['is_anomaly']).values
     y = df['is_anomaly'].values
 
     X_normal = X[y == 0]
-    
+
     X_train, X_val = train_test_split(X_normal, test_size=0.2, random_state=0)
 
     scaler = StandardScaler()
@@ -24,8 +36,9 @@ def train_autoencoder():
     X_val_scaled = scaler.transform(X_val)
 
     # Save scaler
-    joblib.dump(scaler, 'models/scaler.joblib')
-    
+    os.makedirs(ROOT / 'models', exist_ok=True)
+    joblib.dump(scaler, SCALER_PATH)
+
     # Set param grid
     param_grid = [
         {
@@ -62,15 +75,14 @@ def train_autoencoder():
             'optimizer': 'adam',
             'epochs': 50,
             'batch_size': 128
-        }, 
+        },
     ]
-
 
     best_model = None
     best_val_loss = float('inf')
     best_params = None
     best_threshold = None
-    
+
     for params in param_grid:
         run_name = f"enc{params['encoding_dim']}_act{params['activation']}_opt{params['optimizer']}_bs{params['batch_size']}"
         # Start MLFlow Tracking
@@ -103,7 +115,7 @@ def train_autoencoder():
                 mlflow.log_metric('val_loss', val_loss, step=epoch)
 
             # Evaluate & Log Threshold
-            threshold = compute_reconstruction_error(autoencoder, X_val_scaled, percentile=99)
+            threshold = compute_reconstruction_error(autoencoder, X_val_scaled, percentile=99.9)
             mlflow.log_metric('anomaly_threshold', threshold)
 
             if run_best_val_loss < best_val_loss:
@@ -111,15 +123,15 @@ def train_autoencoder():
                 best_threshold = threshold
                 best_params = params
                 best_model = autoencoder
-        
+
             # Log Model
             mlflow.keras.log_model(autoencoder, 'autoencoder_model')
-    
-    best_model.save('models/autoencoder.keras')
-    joblib.dump(best_threshold, 'models/threshold.joblib')
+
+    best_model.save(MODEL_PATH)
+    joblib.dump(best_threshold, THRESHOLD_PATH)
     print(f'Saved model with {best_params} params, and {best_val_loss} loss')
-    
-    return history
+
+    return best_model, best_params, best_threshold
 
 
 if __name__ == '__main__':

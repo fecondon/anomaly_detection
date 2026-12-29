@@ -1,7 +1,7 @@
 [project]
 name = "anomaly-detection"
 version = "0.1.0"
-description = "Add your description here"
+description = "Unsupervised anomaly detection with a TensorFlow autoencoder, MLflow tracking, and FastAPI serving"
 readme = "README.md"
 authors = [
     { name = "Nicholas Fecondo", email = "nfecondo@gmail.com" }
@@ -19,9 +19,6 @@ dependencies = [
     "tensorflow>=2.22.1",
     "uvicorn>=0.58.0",
 ]
-
-[project.scripts]
-anomaly-detection = "anomaly_detection:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

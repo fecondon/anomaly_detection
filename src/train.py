@@ -18,7 +18,7 @@ THRESHOLD_PATH = ROOT / 'models' / 'threshold.joblib'
 
 
 def train_autoencoder():
-    # Set seed for reproducability
+    # Set seed for reproducibility
     tf.keras.utils.set_random_seed(0)
     tf.config.experimental.enable_op_determinism()
 
